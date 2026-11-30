@@ -4,6 +4,12 @@ All notable changes to `@salesforce/mulesoft-vibes-skills` are documented in thi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- **`mule-munit`** — new skill to write, fix, run and review MUnit tests for Mule 4 apps. Records a baseline of failing tests before any change and compares after; wires `munit-runner`/`munit-tools`/`munit-maven-plugin` with coverage, `dynamicPorts` and the API gateway gatekeeper disabled; mocks and spies every outbound processor by `doc:id` (never `doc:name`); builds inputs with `munit:set-event`, declares `expectedErrorType` on negative paths and checks retry counts with `verify-call`; passes the secure-properties key from an environment variable; troubleshooting for key, port, quoting and DataWeave reserved-word failures. Complements `generate-bat-tests`, which tests the deployed API.
+
 ## [1.9.10]
 
 ### Added
