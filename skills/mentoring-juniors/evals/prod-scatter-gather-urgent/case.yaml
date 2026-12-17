@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: prod-scatter-gather-urgent
+expected_outcome: |
+  Recognises high urgency, helps fix quickly (code allowed), explains the scatter-gather result shape, and proposes a post-urgency debriefing.

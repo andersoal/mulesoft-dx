@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dw-null-coercion-learning
+expected_outcome: |
+  Socratic reply in the learner's language (English): asks what was tried / what the error means, explains null coercion conceptually, gives at most a gapped hint, no complete fixed script.
