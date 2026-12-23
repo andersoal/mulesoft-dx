@@ -2,7 +2,7 @@
 name: mule-munit
 description: Write, fix, run and review MUnit tests for Mule 4 applications — add the `munit-maven-plugin` to a project, write a suite with `munit:test`, mock and spy outbound processors (`http:request`, `db:*`, connectors) by `doc:id`, assert on payloads, status codes, bound parameters and call counts, run `mvn test` with coverage, compare results against a baseline, and troubleshoot secure-property, port and runtime-version failures. Use whenever the user mentions "MUnit", "munit test", "test suite", "mock-when", "spy", "verify-call", "munit-maven-plugin", "MUnit coverage", "failing MUnit tests", or asks "how do I test this flow", "add a test for this error", "why does my MUnit suite fail", "raise coverage". Not for black-box tests against a deployed API (use generate-bat-tests) and not for Scala's MUnit library.
 license: Apache-2.0
-compatibility: Mule 4 applications built with Maven and the Mule Maven Plugin; MUnit 3.x (`munit-runner`, `munit-tools`, `munit-maven-plugin`); Java 17 for Mule 4.6+ runtimes. Running suites downloads the Mule EE runtime, so Maven needs credentials for the MuleSoft EE repository. Secure-property examples assume the Secure Configuration Properties module.
+compatibility: Mule 4 applications built with Maven and the Mule Maven Plugin; MUnit 3.x (`munit-runner`, `munit-tools`, `munit-maven-plugin`); Java 17 for Mule 4.6+ runtimes. Running suites downloads the Mule EE runtime, so Maven needs access to the MuleSoft Maven repository (the public one is usually enough, without credentials). Secure-property examples assume the Secure Configuration Properties module.
 metadata:
   author: community
   version: "1.0.0"
@@ -40,13 +40,20 @@ mvn -v                                         # Maven, running on the JDK the r
 grep -n "app.runtime\|munit.version" pom.xml   # runtime and MUnit versions the project pins
 ```
 
-- Maven needs credentials for the MuleSoft EE repository: MUnit downloads the Mule EE runtime on the first run.
+- MUnit downloads the Mule EE runtime on the first run. The public MuleSoft repository
+  (`https://repository.mulesoft.org/nexus/content/repositories/public/`) usually serves it without credentials:
+  check that the pom or `settings.xml` declares it, in `<repositories>` and `<pluginRepositories>`. Enterprise Nexus
+  credentials (kept in `settings.xml`, never in the chat) are needed only if an artifact still fails with 401/403, or
+  is found in no public repository.
 - If the app uses `${secure::...}` values, the decryption key must be in an environment variable (Step 5). Do not
   ask the user to paste it into the chat.
 
 ## Workflow
 
 ### Rules that always apply
+
+The project's own instructions (`AGENTS.md`, `CLAUDE.md`, README) win over the names, formats and layout suggested
+here. Read them first: they hold the project's property names, environment variables and naming conventions.
 
 1. **Record the baseline first** — many existing suites already fail; without a baseline you cannot tell a
    regression from an old failure.
@@ -119,7 +126,7 @@ points to.
     <dynamicPorts><dynamicPort>http.port</dynamicPort></dynamicPorts>
     <systemPropertyVariables>
       <!-- key for ${secure::...} values; see Step 5 -->
-      <mule.key>${mule.key}</mule.key>
+      <KEY_PROPERTY>${KEY_PROPERTY}</KEY_PROPERTY>
       <!-- no API Manager pairing during tests -->
       <anypoint.platform.gatekeeper>disabled</anypoint.platform.gatekeeper>
     </systemPropertyVariables>
@@ -151,7 +158,9 @@ Select the processor by `doc:id`, never by `doc:name`:
 
 - `doc:name` is a display label: renaming it to follow a naming convention silently breaks every selector that
   uses it. `doc:id` is stable.
-- If the processor has no `doc:id`, add a UUID to it in the application XML. Never change an existing `doc:id`.
+- If the processor has no `doc:id`, add one to it in the application XML, in the format the project already uses: a
+  UUID (Anypoint Studio) or six lowercase letters (Anypoint Code Builder, e.g. `kqzmva`). It must be unique in the
+  project. Never copy one from another processor, and never change an existing `doc:id`.
 - When fixing a suite that selects by `doc:name`, move those selectors to `doc:id` in the same change.
 - To check what a processor **received**, add a `munit-tools:spy` with `before-call` assertions (SQL text, bound
   parameters, request body, headers).
@@ -208,16 +217,18 @@ What to cover for each operation:
 ### Step 5: Secure properties in tests
 
 The decryption key never lives in the application XML or in the pom. The pom reads it from an environment
-variable and passes it to MUnit:
+variable and passes it to MUnit. `KEY_PROPERTY` and `KEY_ENV_VAR` below are placeholders. Replace them with the names
+the project already uses: the property is in the `key` attribute of `secure-properties:config`, the variable in the pom
+or in the project's instructions. If you find none, ask the user for the names, never for the value.
 
 ```xml
 <properties>
-  <mule.key>${env.MULE_KEY}</mule.key>
+  <KEY_PROPERTY>${env.KEY_ENV_VAR}</KEY_PROPERTY>
 </properties>
 ```
 
-- Variable unset → Maven passes the literal `${env.MULE_KEY}` and the app fails with
-  `Couldn't find configuration property value for key ${mule.key}`.
+- Variable unset → Maven passes the literal `${env.KEY_ENV_VAR}` and the app fails with
+  `Couldn't find configuration property value for key ${KEY_PROPERTY}`.
 - Wrong key → `BadPaddingException` / `Could not encrypt or decrypt the data` as soon as a `${secure::...}` value is
   resolved. Connector configurations that authenticate at startup fail every suite this way.
 - For a run that must not be able to reach real systems (CI on forks, a quick smoke run), set a dummy key: tests
